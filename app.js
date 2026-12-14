@@ -391,7 +391,7 @@ document.addEventListener(
 function mostrarClassificacio() {
   const equips = dadesApp.classificacio;
 
-  const files = equips.map(equip => {
+  const files = equips.map((equip, index) => {
     const posicio = Number(equip.POS) || 0;
 
     let zona = "";
@@ -405,10 +405,10 @@ function mostrarClassificacio() {
     }
 
     return `
-      <tr class="${zona}">
+      <tr class="${zona}" data-fila-equip="${index}">
         <td>${posicio || "–"}</td>
         <td>
-          <div class="equip-classificacio">
+          <button type="button" class="equip-classificacio classificacio-obrir-equip">
             <img
               src="./${equip.Logo}"
               alt="Escut de ${equip.NomCurt || equip.Nom}"
@@ -416,7 +416,7 @@ function mostrarClassificacio() {
               loading="lazy"
             >
             <span>${equip.NomCurt || equip.Nom}</span>
-          </div>
+          </button>
         </td>
         <td>${equip.PJ}</td>
         <td>${equip.V}</td>
@@ -460,8 +460,14 @@ function mostrarClassificacio() {
     </p>
   `;
 
-  document.getElementById("contingut").innerHTML =
-    contingut;
+  const panell = document.getElementById("contingut");
+  panell.innerHTML = contingut;
+  panell.querySelectorAll("[data-fila-equip]").forEach(fila => {
+    const index = Number(fila.dataset.filaEquip);
+    fila.addEventListener("click", () => {
+      mostrarFitxaEquip(equips[index].EquipID, "classificacio", index);
+    });
+  });
 }
 
 
@@ -524,7 +530,7 @@ function activarPestanya(pestanya) {
 /**
  * Mostra la fitxa individual d'un equip.
  */
-function mostrarFitxaEquip(equipID) {
+function mostrarFitxaEquip(equipID, origen = "equips", indexOrigen = null) {
   const equip = dadesApp.equips.find(
     e => e.EquipID === equipID
   );
@@ -533,6 +539,8 @@ function mostrarFitxaEquip(equipID) {
     mostrarEstat("No s'ha trobat l'equip.", true);
     return;
   }
+
+  activarPestanya("equips");
 
   const estadistiques = dadesApp.classificacio.find(
     e => e.EquipID === equipID
@@ -564,51 +572,43 @@ function mostrarFitxaEquip(equipID) {
     const nomRival =
       rival?.NomCurt || rivalID;
 
-    const finalitzat =
-      partit.Estat === "Finalitzat" &&
-      partit.PuntsA !== "" &&
-      partit.PuntsB !== "" &&
-      partit.PuntsA != null &&
-      partit.PuntsB != null;
-    
-    const puntsPropis = Number(
-  esEquipA ? partit.PuntsA : partit.PuntsB
-);
+    const puntsPropis = Number(esEquipA ? partit.PuntsA : partit.PuntsB);
+    const puntsRival = Number(esEquipA ? partit.PuntsB : partit.PuntsA);
+    const finalitzat = partit.Estat === "Finalitzat" &&
+      [partit.PuntsA, partit.PuntsB].every(punts =>
+        punts != null && String(punts).trim() !== "" && Number.isFinite(Number(punts))
+      );
 
-const puntsRival = Number(
-  esEquipA ? partit.PuntsB : partit.PuntsA
-);
+    let estat = "pendent";
+    let etiqueta = partit.Estat === "Finalitzat"
+      ? "Resultat pendent"
+      : (["Programat", "Reprogramat", "Ajornat", "Suspès", "No disputat", "Descans"].includes(partit.Estat)
+        ? partit.Estat : "Pendent");
 
-const resultat = finalitzat
-  ? `${puntsPropis} - ${puntsRival}`
-  : "Pendent";
+    if (finalitzat) {
+      if (puntsPropis > puntsRival) {
+        estat = "victoria";
+        etiqueta = "Victòria";
+      } else if (puntsPropis < puntsRival) {
+        estat = "derrota";
+        etiqueta = "Derrota";
+      } else {
+        estat = "empat";
+        etiqueta = "Empat";
+      }
+    }
 
-const condicio = esEquipA ? "vs" : "@";
-
-const balanc = !finalitzat
-  ? ""
-  : puntsPropis > puntsRival
-    ? " · Victòria"
-    : puntsPropis < puntsRival
-      ? " · Derrota"
-      : " · Empat";
-
-return `
-  <div class="card">
-    <h3>${condicio} ${nomRival}</h3>    
-        <p>
-          ${formatData(partit.Data)}
-          · ${partit.Hora || "Hora pendent"}
-        </p>
-
-        <p>
-          ${
-            finalitzat
-              ? "Resultat: " + resultat + balanc
-            : "Partit programat"
-          }
-        </p>
-      </div>
+    return `
+      <article class="card partit-fitxa resultat-${estat}">
+        <div>
+          <h3>${esEquipA ? "vs" : "@"} ${nomRival}</h3>
+          <p>${formatData(partit.Data)} · ${partit.Hora || "Hora pendent"}</p>
+        </div>
+        <div class="partit-fitxa-resultat">
+          ${finalitzat ? `<strong>${puntsPropis} – ${puntsRival}</strong>` : ""}
+          <span class="etiqueta-resultat">${etiqueta}</span>
+        </div>
+      </article>
     `;
   }).join("");
 
@@ -616,9 +616,9 @@ return `
     <button
       type="button"
       class="card"
-      onclick="mostrarEquips()"
+      id="tornar-fitxa-equip"
     >
-      ← Tornar a equips
+      ← ${origen === "classificacio" ? "Tornar a la classificació" : "Tornar a equips"}
     </button>
 
     <div class="fitxa-equip-capcalera">
@@ -627,22 +627,24 @@ return `
         alt="Escut de ${equip.NomCurt || equip.Nom}"
       >
 
-      <h2>${equip.NomCurt || equip.Nom}</h2>
+      <h2 tabindex="-1" id="titol-fitxa-equip">${equip.NomCurt || equip.Nom}</h2>
       <p>${equip.Ciutat || ""}</p>
     </div>
 
     <h2>Estadístiques</h2>
 
-    <div class="card">
-      <p>Posició: ${estadistiques?.POS || "–"}</p>
-      <p>Partits jugats: ${estadistiques?.PJ ?? 0}</p>
-      <p>Victòries: ${estadistiques?.V ?? 0}</p>
-      <p>Empats: ${estadistiques?.E ?? 0}</p>
-      <p>Derrotes: ${estadistiques?.D ?? 0}</p>
-      <p>Punts a favor: ${estadistiques?.PF ?? 0}</p>
-      <p>Punts en contra: ${estadistiques?.PC ?? 0}</p>
-      <p>Diferència: ${estadistiques?.DIF ?? 0}</p>
-    </div>
+    <dl class="balanc-equip">
+      <div class="resultat-victoria"><dt>Victòries</dt><dd>${estadistiques?.V ?? 0}</dd></div>
+      <div class="resultat-empat"><dt>Empats</dt><dd>${estadistiques?.E ?? 0}</dd></div>
+      <div class="resultat-derrota"><dt>Derrotes</dt><dd>${estadistiques?.D ?? 0}</dd></div>
+    </dl>
+    <dl class="card dades-fitxa-equip">
+      <div><dt>Posició</dt><dd>${estadistiques?.POS || "–"}</dd></div>
+      <div><dt>Jugats</dt><dd>${estadistiques?.PJ ?? 0}</dd></div>
+      <div><dt>A favor</dt><dd>${estadistiques?.PF ?? 0}</dd></div>
+      <div><dt>En contra</dt><dd>${estadistiques?.PC ?? 0}</dd></div>
+      <div><dt>Diferència</dt><dd>${estadistiques?.DIF > 0 ? "+" : ""}${estadistiques?.DIF ?? 0}</dd></div>
+    </dl>
 
     <h2>Calendari i resultats</h2>
 
@@ -651,6 +653,17 @@ return `
       '<p>Encara no hi ha partits.</p>'
     }
   `;
+
+  document.getElementById("tornar-fitxa-equip").addEventListener("click", () => {
+    activarPestanya(origen);
+    if (origen === "classificacio") {
+      mostrarClassificacio();
+      document.querySelector(`[data-fila-equip="${indexOrigen}"] button`)?.focus();
+    } else {
+      mostrarEquips();
+    }
+  });
+  document.getElementById("titol-fitxa-equip").focus();
 }
 
 /**

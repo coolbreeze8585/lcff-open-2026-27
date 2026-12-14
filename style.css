@@ -279,3 +279,41 @@ main > h2::after {
     gap: 24px;
   }
 }
+
+/* Navegació des de la classificació i balanç de la fitxa. */
+.taula-classificacio [data-fila-equip] { cursor: pointer; }
+.classificacio-obrir-equip {
+  padding: 3px 4px; background: transparent; color: inherit;
+  border: 0; border-radius: 4px; font: inherit; text-align: left; cursor: pointer;
+}
+.classificacio-obrir-equip:hover span { text-decoration: underline; }
+.classificacio-obrir-equip:focus-visible { outline: 2px solid #e5e6eb; outline-offset: 3px; }
+
+.resultat-victoria { --to-resultat: #80e6b2; --fons-resultat: #16392b; }
+.resultat-empat { --to-resultat: #ffda84; --fons-resultat: #43351e; }
+.resultat-derrota { --to-resultat: #ffadb1; --fons-resultat: #4a252a; }
+.resultat-pendent { --to-resultat: #d3d5de; --fons-resultat: #2a2d37; }
+
+.balanc-equip, .dades-fitxa-equip {
+  display: grid; gap: .5rem; text-align: center;
+}
+.balanc-equip { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 .65rem; }
+.balanc-equip > div {
+  padding: .7rem .2rem; border-radius: .6rem; border-top: 3px solid var(--to-resultat);
+  background: var(--fons-resultat); color: var(--to-resultat);
+}
+.balanc-equip dt, .dades-fitxa-equip dt { font-size: .79rem; }
+.balanc-equip dd, .dades-fitxa-equip dd { margin: .25rem 0 0; font-weight: 750; }
+.balanc-equip dd { font-size: clamp(1.35rem, 3vw, 2rem); }
+.dades-fitxa-equip { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); margin-top: 0; }
+
+.card.partit-fitxa {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .65rem 1rem; border-inline-start: 4px solid var(--to-resultat);
+}
+.partit-fitxa-resultat { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.partit-fitxa-resultat strong { font-size: 1.12rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.etiqueta-resultat {
+  padding: .25rem .55rem; background: var(--fons-resultat); color: var(--to-resultat);
+  border-radius: 1rem; font-size: .8rem; font-weight: 700;
+}
